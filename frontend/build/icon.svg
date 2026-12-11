@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="266 266 1400 1400">
+  <!-- Proset app icon, traced from the approved logo. Used for 64 px and up;
+       icon-small.svg (thicker crosshair) is used for 16-48 px.
+       Regenerate the .ico and PNGs with `npm run icons`. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#242e3a" />
+      <stop offset="1" stop-color="#1d2530" />
+    </linearGradient>
+  </defs>
+  <rect x="266" y="266" width="1400" height="1400" rx="300" fill="url(#tile)" />
+  <!-- The P: a chamfered outline with a chamfered counter (evenodd cuts the hole). -->
+  <path
+    fill="#e8ebf0"
+    fill-rule="evenodd"
+    d="M583 502H1180L1348 670V1066L1180 1235H745V1428H583Z M745 663V1073H1115L1187 1001V735L1115 663Z"
+  />
+  <!-- The crosshair in the counter, centred at 966,868. -->
+  <g fill="#8cc4e8">
+    <rect x="954" y="716" width="24" height="106" />
+    <rect x="954" y="915" width="24" height="106" />
+    <rect x="812" y="856" width="106" height="24" />
+    <rect x="1013" y="856" width="106" height="24" />
+  </g>
+  <!-- Brass mark, aligned to the P's top right corner. -->
+  <rect x="1285" y="502" width="64" height="64" fill="#d9c28e" />
+</svg>

@@ -1,0 +1,22 @@
+# Render Blueprint: puts the backend online as a free web service.
+# On render.com: New > Blueprint, pick this repository, then Apply.
+# Render builds backend/Dockerfile and gives the service an address such as
+# https://proset-api.onrender.com. Put that address in frontend\.env.production.
+services:
+  - type: web
+    name: proset-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    autoDeploy: true
+    # Only changes to the backend start a new deploy.
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      # Lets you start a fetch by hand with POST /refresh. Render makes up a
+      # random value; see it under the service's Environment tab.
+      - key: ADMIN_TOKEN
+        generateValue: true

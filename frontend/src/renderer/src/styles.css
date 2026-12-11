@@ -1,0 +1,234 @@
+@import "@fontsource/barlow/400.css";
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/chakra-petch/latin-500.css";
+@import "@fontsource/chakra-petch/latin-600.css";
+@import "tailwindcss";
+
+/* "Zeroing bench": slate gunmetal, range-sand (brass) for actions, sight-blue
+   for what is selected or focused. These are the dark theme's values; the
+   light theme below swaps them. The theme setting reaches the page as
+   prefers-color-scheme (the main process sets Electron's theme source). */
+@theme {
+  --color-deep: #141a21;
+  --color-slate: #1b232c;
+  --color-panel: #222c37;
+  --color-raised: #2a3542;
+  --color-line: #364352;
+  --color-ink: #e6eaee;
+  --color-muted: #93a1b0;
+  --color-sand: #d9c28e;
+  --color-sand-strong: #e8d3a4;
+  --color-on-sand: #1b232c;
+  --color-sight: #8cc4e8;
+  --color-danger: #f0a3a3;
+  --font-sans: "Barlow", "Segoe UI", system-ui, sans-serif;
+  /* Chakra Petch's cut corners echo the chamfered P in the logo. */
+  --font-display: "Chakra Petch", "Barlow", "Segoe UI", sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  --animate-settle: settle 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-toast: toast-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-drawer: drawer-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-fade: fade-in 200ms ease-out both;
+}
+
+:root {
+  --shadow: rgb(0 0 0 / 0.4);
+  color-scheme: dark;
+}
+
+/* Light theme: cool range concrete in daylight. Brass and blue go darker so
+   text and outlines keep their contrast on the pale ground. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-deep: #d3d9df;
+    --color-slate: #e3e7eb;
+    --color-panel: #eef1f4;
+    --color-raised: #d7dde3;
+    --color-line: #bcc6d0;
+    --color-ink: #17202a;
+    --color-muted: #566473;
+    --color-sand: #c9a457;
+    --color-sand-strong: #d8b66c;
+    --color-on-sand: #17202a;
+    --color-sight: #1d6aa1;
+    --color-danger: #b42f2f;
+    --shadow: rgb(23 32 42 / 0.18);
+    color-scheme: light;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-slate);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+/* The overlay window is transparent: only the tab or panel is drawn. */
+html.overlay body {
+  background: transparent;
+  font-size: 14px;
+}
+
+input,
+code {
+  user-select: text;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-sight);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 8px;
+  border: 3px solid var(--color-panel);
+}
+
+/* ---------- The logo's cut corner ----------
+   Filled shapes (buttons, stat tiles, panels) lose their top-right and
+   bottom-left corners, like the P in the logo. --cut sets the size. */
+.chamfer {
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--cut, 8px)) 0,
+    100% var(--cut, 8px),
+    100% 100%,
+    var(--cut, 8px) 100%,
+    0 calc(100% - var(--cut, 8px))
+  );
+}
+/* Only the top-right corner, for shapes whose other corners meet an edge. */
+.chamfer-tr {
+  clip-path: polygon(0 0, calc(100% - var(--cut, 8px)) 0, 100% var(--cut, 8px), 100% 100%, 0 100%);
+}
+
+/* ---------- Motion that answers what you do ---------- */
+
+/* A new player's details settle into place. */
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+/* The settings drawer opens from the rail on the left. */
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The one moment on launch: the logo's four crosshair arms (top, bottom,
+   left, right) close in on the centre. --zero-d is how far out they start. */
+@keyframes zero-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--from-x, 0), var(--from-y, 0));
+  }
+}
+.zero-in > * {
+  animation: zero-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.zero-in > :nth-child(1) {
+  --from-y: calc(var(--zero-d, 6px) * -1);
+}
+.zero-in > :nth-child(2) {
+  --from-y: var(--zero-d, 6px);
+  animation-delay: 60ms;
+}
+.zero-in > :nth-child(3) {
+  --from-x: calc(var(--zero-d, 6px) * -1);
+  animation-delay: 120ms;
+}
+.zero-in > :nth-child(4) {
+  --from-x: var(--zero-d, 6px);
+  animation-delay: 180ms;
+}
+
+/* The crosshair resizes smoothly when another player is picked. */
+.reticle rect {
+  transition:
+    x 160ms ease-out,
+    y 160ms ease-out,
+    width 160ms ease-out,
+    height 160ms ease-out,
+    fill 160ms ease-out;
+}
+
+/* Test fire on the bench: the crosshair kicks up, a shot mark lands and fades. */
+@keyframes kick {
+  30% {
+    transform: translateY(-2px);
+  }
+}
+.reticle-kick {
+  animation: kick 180ms ease-out;
+}
+
+@keyframes impact {
+  from {
+    transform: scale(2.2);
+    opacity: 0.9;
+  }
+  12% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+.impact {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: impact 1600ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reticle rect {
+    transition: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

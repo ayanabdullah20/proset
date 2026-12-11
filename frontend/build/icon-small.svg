@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="266 266 1400 1400">
+  <!-- Proset app icon for 16-32 px: same design as icon.svg, with a thicker,
+       shorter crosshair and a bigger brass mark so they survive the small size. -->
+  <rect x="266" y="266" width="1400" height="1400" rx="300" fill="#202934" />
+  <path
+    fill="#e8ebf0"
+    fill-rule="evenodd"
+    d="M583 502H1180L1348 670V1066L1180 1235H745V1428H583Z M745 663V1073H1115L1187 1001V735L1115 663Z"
+  />
+  <g fill="#8cc4e8">
+    <rect x="936" y="718" width="60" height="100" />
+    <rect x="936" y="918" width="60" height="100" />
+    <rect x="816" y="838" width="100" height="60" />
+    <rect x="1016" y="838" width="100" height="60" />
+  </g>
+  <rect x="1272" y="474" width="84" height="84" fill="#d9c28e" />
+</svg>

@@ -1,0 +1,19 @@
+# Backend
+venv/
+__pycache__/
+*.py[cod]
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+!.env.example
+.device_id
+backend/build/
+backend/dist/
+
+# Frontend
+node_modules/
+out/
+dist/
+release/

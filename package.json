@@ -1,0 +1,9 @@
+{
+  "name": "proset-workspace",
+  "private": true,
+  "description": "Run `npm run dev` here: sets up backend and frontend if needed, then starts the app (which starts the backend).",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dist": "npm --prefix frontend run dist"
+  }
+}
