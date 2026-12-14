@@ -25,7 +25,7 @@ Proset runs on Windows 10 and 11. The player data comes from a server, so it nee
 
 ## Features
 
-- **Crosshairs.** 25 pros' crosshair share codes. Each one is decoded and drawn on a lit 3D firing range: point at it to aim, click to test fire, and switch between a light wall, a dark corner and the sky. The crosshair is drawn pixel for pixel as it looks at 1080p. **Copy code** puts the `CSGO-…` code on the clipboard for CS2's crosshair import.
+- **Crosshairs.** 25 pros' crosshair share codes. Each one is decoded and drawn on a lit 3D firing range: point at it to aim, click to test fire, and switch between a light wall, a dark corner and the sky. The crosshair is drawn pixel for pixel as it looks at 1080p. **Copy code** puts the `CS…` code on the clipboard for CS2's crosshair import. These are codes in the format CS2 uses since its September 2026 crosshair update; older `CSGO-…` codes no longer import.
 - **Mouse.** Sensitivity, DPI and eDPI per player, plus a converter: enter your own DPI and it gives the sensitivity that matches the pro's eDPI.
 - **Video and viewmodel.** Resolution, aspect ratio and scaling mode, the rest of each player's video settings, and FOV and offsets with a **Copy commands** button for the console.
 - **My settings.** **Save as mine** keeps any player's settings in your own list. It's stored on your PC only, works without the server, and you can also paste your own crosshair code into it.
@@ -52,7 +52,7 @@ Proset runs on Windows 10 and 11. The player data comes from a server, so it nee
 | Desktop app | [`frontend/`](frontend/README.md) | Electron, React 19, TypeScript, Tailwind CSS 4, Three.js for the 3D range and logo |
 | Server | [`backend/`](backend/README.md) | Python, FastAPI, SQLite; deployed on [Render](https://render.com) with Docker |
 
-The server reads the public player pages on [cs2crosshair.com](https://cs2crosshair.com/players) once a day, checking robots.txt and waiting at least 2 seconds between requests. It stores the crosshair codes and settings it finds and serves them to the app. The app asks the server for the lists through Electron's main process; the pages themselves never touch the network.
+The server reads the public player pages on [prosettings.net](https://prosettings.net/lists/cs2/) once a day, checking robots.txt and waiting at least 2 seconds between requests. It builds each player's crosshair code from the crosshair settings listed on the page, stores the codes and settings and serves them to the app. The app asks the server for the lists through Electron's main process; the pages themselves never touch the network.
 
 The logo and app icon are drawn in SVG (`frontend/build/icon.svg`, plus `icon-small.svg` for 16 to 48 px). After changing them, run `npm run icons` in `frontend` to rebuild `icon.ico` and `icon.png`.
 
@@ -87,4 +87,4 @@ What the installer sets up:
 
 ## Credits
 
-Made by [ayanabdullah20](https://github.com/ayanabdullah20). Player settings come from [cs2crosshair.com](https://cs2crosshair.com/players). Proset isn't affiliated with or endorsed by Valve; Counter-Strike and CS2 are trademarks of Valve Corporation.
+Made by [ayanabdullah20](https://github.com/ayanabdullah20). Player settings come from [prosettings.net](https://prosettings.net/lists/cs2/). Proset isn't affiliated with or endorsed by Valve; Counter-Strike and CS2 are trademarks of Valve Corporation.

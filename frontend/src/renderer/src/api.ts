@@ -1,6 +1,8 @@
 /** Typed calls to the backend, sent through the Electron main process. */
 
 export interface CrosshairLook {
+  /** 'cs2' for codes since CS2's September 2026 update, 'legacy' before it. */
+  format?: 'cs2' | 'legacy'
   style: string
   color: string
   red: number
@@ -16,6 +18,17 @@ export interface CrosshairLook {
   center_dot: boolean
   t_style: boolean
   follow_recoil: boolean
+  /** Screen pixels at 1080p (current codes only). */
+  pixels?: { length: number; thickness: number; gap: number; outline: number } | null
+  /** The values as set in CS2 (current codes only). */
+  settings?: {
+    length: number
+    thickness: number
+    gap: number
+    outline: string
+    screen_height: number
+    outline_color: number[]
+  } | null
 }
 
 export interface Crosshair {

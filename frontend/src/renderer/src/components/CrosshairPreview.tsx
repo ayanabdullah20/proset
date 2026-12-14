@@ -17,6 +17,10 @@ const SCENES: Record<Backdrop, { fill: string; grid: string; gridMajor: string }
 
 /** How a share code's look becomes in-game pixels (approximation at 1080p). */
 export function reticlePixels(look: CrosshairLook) {
+  if (look.pixels) {
+    const p = look.pixels
+    return { thickness: Math.max(1, p.thickness), length: Math.max(1, p.length), gap: Math.max(0, p.gap), outline: p.outline }
+  }
   return {
     thickness: Math.max(1, Math.round(look.thickness * 2)),
     length: Math.max(1, Math.round(look.size * 2)),

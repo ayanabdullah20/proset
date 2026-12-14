@@ -26,21 +26,21 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from crosshair_code import CODE_RE, encode_settings
 from database import connect, init_db
 from models import FovSettingOut, MouseSettingOut, VideoSettingOut
 from routers.crosshairs import router as crosshairs_router
 
 # ---------- Settings ----------
 
-LIST_URL = "https://cs2crosshair.com/players"
-SOURCE = "cs2crosshair.com"
+LIST_URL = "https://prosettings.net/lists/cs2/"
+SOURCE = "prosettings.net"
 
 USER_AGENT = os.getenv("USER_AGENT", "CS2OverlayCrosshairBot/1.0 (local overlay app)")
 REQUEST_DELAY = float(os.getenv("REQUEST_DELAY_SECONDS", "2"))
 INTERVAL = float(os.getenv("FETCH_INTERVAL_HOURS", "24")) * 3600
 MAX_PLAYERS = int(os.getenv("MAX_PLAYERS", "25"))
 TIMEOUT = 10.0
-CODE_RE = re.compile(r"^CSGO(-[A-Za-z0-9]{5}){5}$")
 
 # Which web pages may call this API from a browser. By default only pages
 # served from this machine (localhost / 127.0.0.1, any port). Set
@@ -156,34 +156,49 @@ def _allowed(url: str) -> bool:
 # ---------- Scraping ----------
 
 
-def _label_values(page: BeautifulSoup, section: str) -> dict[str, str]:
-    """Every "label: value" row inside one settings section of a player page."""
+def _table_values(section) -> dict[str, str]:
+    """Every "label: value" row in a settings section of a player page,
+    nested tables included. Rows the site hides and unknown values are left out."""
     result: dict[str, str] = {}
-    for cell in page.select(f"{section} div.setting-item"):
-        label = cell.select_one("span.setting-label")
-        value = cell.select_one("span.setting-value")
+    if section is None:
+        return result
+    for row in section.select("tr"):
+        if "hide_game_settings_field" in (row.get("class") or []):
+            continue
+        label, value = row.find("th"), row.find("td")
         if label and value:
-            key = label.get_text(strip=True).rstrip(":")
+            key = label.get_text(" ", strip=True).rstrip(":")
             val = value.get_text(" ", strip=True)
-            if key and val:
+            if key and val and val != "Unknown":
                 result[key] = val
     return result
 
 
-def _mouse_values(page: BeautifulSoup) -> dict[str, str]:
-    """Mouse data lives in the FAQ answers on these pages."""
-    faq = " ".join(node.get_text(" ", strip=True) for node in page.select("p.faq-answer"))
-    patterns = {
-        "Sensitivity": r"sensitivity of\s*([0-9]+(?:\.[0-9]+)?)",
-        "DPI": r"\b([0-9]{3,4})\s*DPI",
-        "eDPI": r"\b([0-9]+(?:\.[0-9]+)?)\s*eDPI",
-    }
+def _crosshair_settings(section) -> dict[str, str]:
+    """The crosshair's console variables (cl_crosshair_length: "2", ...),
+    read the way the site's own "copy code" button reads them."""
     result: dict[str, str] = {}
-    for label, pattern in patterns.items():
-        found = re.search(pattern, faq, re.IGNORECASE)
-        if found:
-            result[label] = found.group(1)
+    body = section.find("tbody") if section is not None else None
+    if body is None:
+        return result
+    for row in body.select(".format-number, .format-select"):
+        cvar, value = row.get("data-field"), row.find("td")
+        if cvar and value:
+            text = value.get_text(strip=True)
+            if text and text != "Unknown":
+                result[cvar] = text
     return result
+
+
+def _player_paths() -> list[str]:
+    """Player page URLs from the CS2 pro list, in its order."""
+    soup = BeautifulSoup(_fetch(LIST_URL), "html.parser")
+    urls: list[str] = []
+    for link in soup.select("#pro-list-table tbody tr span.name a[href]"):
+        url = urljoin(LIST_URL, link["href"].split("?")[0])
+        if "/players/" in url and url not in urls:
+            urls.append(url)
+    return urls
 
 
 def scrape() -> tuple[list[dict], dict[str, list[dict]], int, int]:
@@ -191,18 +206,10 @@ def scrape() -> tuple[list[dict], dict[str, list[dict]], int, int]:
 
     Returns (crosshairs, {kind key: presets}, skipped, failed).
     """
-    soup = BeautifulSoup(_fetch(LIST_URL), "html.parser")
-    paths: list[str] = []
-    for link in soup.select('a[href^="/players/"]'):
-        path = link["href"].split("?")[0]
-        if path not in paths:
-            paths.append(path)
-
     crosshairs: list[dict] = []
     presets: dict[str, list[dict]] = {kind.key: [] for kind in KINDS}
     skipped = failed = 0
-    for path in paths[:MAX_PLAYERS]:
-        url = urljoin(LIST_URL, path)
+    for url in _player_paths()[:MAX_PLAYERS]:
         try:
             if not _allowed(url):
                 log.info("Skip (robots): %s", url)
@@ -210,36 +217,37 @@ def scrape() -> tuple[list[dict], dict[str, list[dict]], int, int]:
                 continue
             page = BeautifulSoup(_fetch(url), "html.parser")
 
+            player = url.rstrip("/").rsplit("/", 1)[-1]
             heading = page.find("h1")
-            heading_text = heading.get_text(strip=True) if heading else ""
-            name = re.sub(
-                r"\s*(?:Crosshair Code and CS2 Settings|CS2 (?:\(CS:GO\) )?Settings.*)$",
-                "",
-                heading_text,
-                flags=re.IGNORECASE,
-            ).strip()
-            player = path.rsplit("/", 1)[-1]
-            name = name or player  # Fall back to the URL slug.
-            team_tag = page.select_one("a.player-team-link span")
-            team = team_tag.get_text(strip=True) if team_tag else None
-            common = {"name": name, "player": player, "team": team,
+            name = (heading.get_text(strip=True) if heading else "") or player
+            team_cell = page.select_one("tr.field-team td")
+            team_link = team_cell.find("a") if team_cell else None
+            team = (team_link or team_cell).get_text(strip=True) if team_cell else None
+            common = {"name": name, "player": player, "team": team or None,
                       "source": SOURCE, "source_url": url}
 
             found = {
-                VIDEO.key: _label_values(page, "#video-settings"),
-                FOV.key: _label_values(page, "#viewmodel-settings"),
-                MOUSE.key: _mouse_values(page),
+                VIDEO.key: _table_values(page.select_one("#cs2_video_settings")),
+                FOV.key: _table_values(page.select_one("#cs2_viewmodel")),
+                MOUSE.key: _table_values(page.select_one("#cs2_mouse")),
             }
             for key, settings in found.items():
                 if settings:
                     presets[key].append({**common, "settings": settings})
 
-            code_tag = page.select_one("div.crosshair-code code")
-            code = code_tag.get_text(strip=True) if code_tag else ""
+            cvars = _crosshair_settings(page.select_one("#cs2_crosshair"))
+            # Without cl_crosshair_length the site only knows the player's
+            # crosshair from before CS2's September 2026 update, which CS2
+            # no longer imports.
+            if "cl_crosshair_length" not in cvars:
+                log.info("Skip (no current crosshair): %s", url)
+                skipped += 1
+                continue  # The settings above were still collected.
+            code = encode_settings(cvars)
             if not CODE_RE.fullmatch(code):
                 log.info("Skip (invalid share code): %s", url)
                 skipped += 1
-                continue  # The settings above were still collected.
+                continue
             crosshairs.append({**common, "share_code": code})
         except Exception as exc:
             failed += 1
@@ -276,6 +284,23 @@ def upsert(table: str, key: str, rows: list[dict]) -> tuple[int, int]:
     return added, updated
 
 
+def prune(run_start: str, complete: bool) -> int:
+    """Remove what the app should no longer show; returns the rows removed.
+
+    Always: rows from earlier sources. After a complete run also anything it
+    didn't see, such as players who left the list.
+    """
+    removed = 0
+    with connect() as conn:
+        for table in ("crosshairs", *(kind.table for kind in KINDS)):
+            removed += conn.execute(f"DELETE FROM {table} WHERE source != ?", (SOURCE,)).rowcount
+            if complete:
+                removed += conn.execute(
+                    f"DELETE FROM {table} WHERE last_seen_at < ?", (run_start,)
+                ).rowcount
+    return removed
+
+
 def _preset_row(kind: SettingKind, item: dict) -> dict:
     settings = item["settings"]
     return {
@@ -297,17 +322,23 @@ def fetch_all(wait: bool = True) -> dict[str, int] | None:
     if not _fetch_all_lock.acquire(blocking=wait):
         return None
     try:
-        result = {"added": 0, "updated": 0, "skipped": 0, "failed": 0}
+        result = {"added": 0, "updated": 0, "skipped": 0, "failed": 0, "removed": 0}
         for kind in KINDS:
             result[f"{kind.key}_added"] = result[f"{kind.key}_updated"] = 0
 
         try:
+            run_start = _now()
             crosshairs, presets, result["skipped"], result["failed"] = scrape()
-            result["added"], result["updated"] = upsert("crosshairs", "share_code", crosshairs)
+            result["added"], result["updated"] = upsert("crosshairs", "source_url", crosshairs)
             for kind in KINDS:
                 rows = [_preset_row(kind, item) for item in presets[kind.key]]
                 added, updated = upsert(kind.table, "source_url", rows)
                 result[f"{kind.key}_added"], result[f"{kind.key}_updated"] = added, updated
+            # Only a run that read every page, and found a sane number of
+            # players (not a page whose layout changed), may drop players it
+            # didn't see.
+            complete = len(crosshairs) >= max(1, MAX_PLAYERS // 2) and result["failed"] == 0
+            result["removed"] = prune(run_start, complete)
         except Exception as exc:
             log.exception("Player fetch failed: %s", exc)
             result["failed"] += 1

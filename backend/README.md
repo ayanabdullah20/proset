@@ -87,7 +87,7 @@ Set them in PowerShell before starting Uvicorn, for example:
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/crosshairs` | Latest pro crosshair codes (`?limit=` 1–200, default 10). Each has a `look` object decoded from the share code (colour, gap, size, thickness, outline, dot…) for previews |
+| GET | `/crosshairs` | Latest pro crosshair codes (`?limit=` 1–200, default 10). Each has a `look` object decoded from the share code (colour, style, outline, dot…) for previews. For current codes `look.settings` has the values as set in CS2 and `look.pixels` their size at 1080p; `gap`, `size` and `thickness` stay in the old units so earlier app versions still draw them |
 | GET | `/crosshairs/{id}` | One stored crosshair (404 if missing) |
 | GET | `/video-settings` | Latest pro video-setting presets (`?limit=` 1–200, default 10) |
 | GET | `/video-settings/{id}` | One stored video preset (404 if missing) |
@@ -96,7 +96,7 @@ Set them in PowerShell before starting Uvicorn, for example:
 | GET | `/mouse-settings` | Latest pro sensitivity/DPI presets (`?limit=` 1–200, default 10) |
 | GET | `/mouse-settings/{id}` | One stored mouse preset (404 if missing) |
 | GET | `/health` | Health check and stored counts |
-| POST | `/refresh` | Run a fetch now (needs `Authorization: Bearer <ADMIN_TOKEN>`); returns `added`, `updated`, `skipped`, `failed` (`409` if a fetch is already running) |
+| POST | `/refresh` | Run a fetch now (needs `Authorization: Bearer <ADMIN_TOKEN>`); returns `added`, `updated`, `skipped`, `failed`, `removed` (`409` if a fetch is already running) |
 Example:
 
 ```powershell
@@ -108,4 +108,8 @@ The old per-user endpoints (`/my-*`, `/device-id`) were removed. On startup the 
 
 ## Where the data comes from
 
-`https://cs2crosshair.com/players` is the configured source. Each player page is fetched **once** and yields the `CSGO-...` share code, every row in its "Video Settings" section (resolution, aspect ratio, scaling mode, brightness, display mode, etc.), every row in its "Viewmodel Settings" section (FOV, Offset X/Y/Z, Presetpos, Bob), and the in-game sensitivity / DPI / eDPI mentioned in its FAQ answers. Codes are validated with `^CSGO(-[A-Za-z0-9]{5}){5}$`; invalid ones are skipped. Duplicates are ignored by `INSERT OR IGNORE`; existing rows only get their `last_seen_at` (and settings) refreshed. robots.txt is checked before every host/page and requests are spaced at least 2 seconds apart by default. `/refresh` reports `added`, `updated`, `video_added`, `video_updated`, `fov_added`, `fov_updated`, `mouse_added`, and `mouse_updated`.
+`https://prosettings.net/lists/cs2/` is the configured source: the first `MAX_PLAYERS` players of its pro list table, in its order. Each player page is fetched **once** and yields every row of its "Mouse" table (DPI, sensitivity, eDPI, zoom sensitivity, Hz…), its "Viewmodel" table (FOV, Offset X/Y/Z) and its "Video Settings" tables (resolution, aspect ratio, scaling mode, brightness, display mode and the advanced video settings).
+
+The page doesn't contain the crosshair code itself; the site's script builds it in the browser from the crosshair table. `crosshair_code.py` does the same from that table's console variables (`cl_crosshair_length`, `cl_crosshair_gap`, …), producing the same code the site shows. These are codes in CS2's current format, `CS` plus 44 characters, used since CS2's September 2026 crosshair update; `CSGO-…` codes from before it no longer import. A player whose table has no `cl_crosshair_length` only has a crosshair from before the update listed, so they get no crosshair (their other settings are still stored).
+
+Rows are matched on the player page's URL: new players are added, and existing rows get their code or settings and `last_seen_at` refreshed. Rows from earlier sources are removed, and after a run in which every page was read, so are players no longer on the list. On startup an `app.db` from before this change has its crosshairs table rebuilt; the fetch at startup fills it again. robots.txt is checked before every host/page and requests are spaced at least 2 seconds apart by default. `/refresh` reports `added`, `updated`, `video_added`, `video_updated`, `fov_added`, `fov_updated`, `mouse_added`, and `mouse_updated`.

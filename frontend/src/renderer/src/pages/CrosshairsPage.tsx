@@ -93,12 +93,13 @@ export function CrosshairsPage({ notify, mine }: Props) {
 export function LookSpecs({ look }: { look: CrosshairLook }) {
   const px = reticlePixels(look)
   const swatch = `rgb(${look.red} ${look.green} ${look.blue})`
+  const set = look.settings
   return (
     <div className="min-w-56 flex-1 space-y-4">
       <div className="grid grid-cols-3 gap-3">
-        <Spec big label="Gap" value={look.gap} />
-        <Spec big label="Size" value={look.size} />
-        <Spec big label="Thickness" value={look.thickness} />
+        <Spec big label="Gap" value={set ? set.gap : look.gap} />
+        <Spec big label={set ? 'Length' : 'Size'} value={set ? set.length : look.size} />
+        <Spec big label="Thickness" value={set ? set.thickness : look.thickness} />
       </div>
       <dl>
         <Spec
@@ -111,11 +112,15 @@ export function LookSpecs({ look }: { look: CrosshairLook }) {
           }
         />
         <Spec label="Style" value={look.style} />
-        <Spec label="Outline" value={look.outline_enabled ? `On, ${look.outline_thickness}` : 'Off'} />
+        <Spec label="Outline" value={set ? set.outline : look.outline_enabled ? `On, ${look.outline_thickness}` : 'Off'} />
         <Spec label="Centre dot" value={look.center_dot ? 'On' : 'Off'} />
         <Spec label="T shape" value={look.t_style ? 'On' : 'Off'} />
         <Spec label="Opacity" value={look.alpha_enabled ? `${Math.round((look.alpha / 255) * 100)}%` : 'Full'} />
+        {set && <Spec label="Screen height" value={`${set.screen_height} px`} />}
       </dl>
+      {look.format === 'legacy' && (
+        <p className="text-xs text-muted">This is a code from before CS2's September 2026 crosshair update, which CS2 no longer imports.</p>
+      )}
       <p className="text-xs text-muted">
         On the grid, one square is one pixel at 1080p: arms {px.length} px long, {px.thickness} px thick, {px.gap} px from the centre.
       </p>
@@ -142,7 +147,7 @@ function SaveOwnCode({ onSave }: { onSave: (code: string) => Promise<void> }) {
       <input
         value={code}
         onChange={(e) => setCode(e.target.value)}
-        placeholder="Paste your code: CSGO-…"
+        placeholder="Paste your code: CS…"
         aria-label="Your crosshair share code"
         className={`min-w-0 flex-1 rounded-sm border bg-slate px-2.5 py-1.5 font-mono text-xs outline-none placeholder:font-sans placeholder:text-sm placeholder:text-muted ${
           trimmed && !valid ? 'border-danger/70' : 'border-line focus:border-sight'

@@ -69,9 +69,24 @@ def _drop_old_tables() -> None:
         conn.close()
 
 
+def _drop_old_crosshairs() -> None:
+    """The crosshairs table used to allow one row per share code, so two
+    players with the same crosshair shared a row. It now has one row per
+    player page. The old table only holds codes from before CS2's September
+    2026 update, which no longer import, so it is dropped; the fetch at
+    startup fills the new one."""
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'crosshairs'"
+        ).fetchone()
+        if row and "share_code   TEXT NOT NULL UNIQUE" in row["sql"]:
+            conn.execute("DROP TABLE crosshairs")
+
+
 def init_db() -> None:
     """Enable WAL and create the tables/indexes on startup."""
     _drop_old_tables()
+    _drop_old_crosshairs()
     with connect() as conn:
         conn.execute("PRAGMA journal_mode = WAL")
         conn.executescript(
@@ -79,11 +94,11 @@ def init_db() -> None:
             CREATE TABLE IF NOT EXISTS crosshairs (
                 id           INTEGER PRIMARY KEY AUTOINCREMENT,
                 name         TEXT NOT NULL,
-                share_code   TEXT NOT NULL UNIQUE,
+                share_code   TEXT NOT NULL,
                 player       TEXT,
                 team         TEXT,
                 source       TEXT NOT NULL,
-                source_url   TEXT NOT NULL,
+                source_url   TEXT NOT NULL UNIQUE,
                 created_at   TEXT NOT NULL DEFAULT (datetime('now')),
                 last_seen_at TEXT NOT NULL DEFAULT (datetime('now'))
             );

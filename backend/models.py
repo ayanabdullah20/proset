@@ -4,15 +4,42 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
-CODE_PATTERN = r"^CSGO(-[A-Za-z0-9]{5}){5}$"
+# CS2's share-code format since its September 2026 crosshair update.
+CODE_PATTERN = r"^CS[A-Za-z0-9]{44}$"
 
 
 # ---------- Crosshairs ----------
 
 
-class CrosshairLook(BaseModel):
-    """What the crosshair looks like, decoded from its share code."""
+class CrosshairPixels(BaseModel):
+    """The crosshair's size in screen pixels at 1080p."""
 
+    length: int
+    thickness: int
+    gap: int
+    outline: int
+
+
+class CrosshairSettings(BaseModel):
+    """The values as set in CS2's crosshair settings."""
+
+    length: int
+    thickness: int
+    gap: int
+    outline: str
+    screen_height: int
+    outline_color: list[int]
+
+
+class CrosshairLook(BaseModel):
+    """What the crosshair looks like, decoded from its share code.
+
+    gap, size and thickness are in the units of the old crosshair system, so
+    app versions from before the September 2026 update still draw it right;
+    `pixels` and `settings` give the current values.
+    """
+
+    format: str = "cs2"
     style: str
     color: str
     red: int
@@ -28,6 +55,8 @@ class CrosshairLook(BaseModel):
     center_dot: bool
     t_style: bool
     follow_recoil: bool
+    pixels: Optional[CrosshairPixels] = None
+    settings: Optional[CrosshairSettings] = None
 
 
 class CrosshairOut(BaseModel):

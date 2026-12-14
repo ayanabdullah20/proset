@@ -26,7 +26,9 @@ export type NewSavedItem =
   | Omit<Extract<SavedItem, { kind: 'mouse' | 'video' | 'fov' }>, 'id' | 'savedAt'>
 
 export const SAVED_KINDS: SavedKind[] = ['crosshair', 'mouse', 'video', 'fov']
-export const SHARE_CODE_RE = /^CSGO(-[A-Za-z0-9]{5}){5}$/
+/** CS2 crosshair codes: "CS" + 44 characters since CS2's September 2026
+ * update; older CSGO-xxxxx-… codes are still accepted for saved lists. */
+export const SHARE_CODE_RE = /^(CS[A-Za-z0-9]{44}|CSGO(-[A-Za-z0-9]{5}){5})$/
 
 const MAX_ITEMS = 500
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : null)
@@ -40,7 +42,7 @@ export function sanitizeNewItem(raw: unknown): NewSavedItem | null {
   const name = str(r.name, 80)?.trim() || 'Untitled'
   const team = str(r.team, 80)
   if (kind === 'crosshair') {
-    const shareCode = str(r.shareCode, 40)?.trim() ?? ''
+    const shareCode = str(r.shareCode, 64)?.trim() ?? ''
     return SHARE_CODE_RE.test(shareCode) ? { kind, name, team, shareCode } : null
   }
   if (!r.settings || typeof r.settings !== 'object' || Array.isArray(r.settings)) return null
