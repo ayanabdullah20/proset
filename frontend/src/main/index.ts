@@ -8,6 +8,9 @@
  *   on top. Clicking it opens a compact panel; the panel can open the full app.
  * Closing the main window switches to the overlay (or quits, per the overlay
  * settings, which live in %APPDATA%\Proset\overlay-settings.json).
+ * While it runs, Proset has an icon in the notification area (the hidden
+ * icons by the clock): click it to open the app, or right-click it to open
+ * the overlay or quit.
  *
  * The backend runs separately, on a server. Its address is MAIN_VITE_API_URL,
  * baked in at build time from frontend\.env.production (see .env.example);
@@ -18,12 +21,13 @@
  * Settings saved with "Save as mine" stay on this PC only, in
  * %APPDATA%\Proset\my-settings.json. The uninstaller deletes that folder.
  */
-import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, nativeTheme, screen, shell } from 'electron'
+import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, screen, shell, Tray } from 'electron'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import iconPath from '../../build/icon.png?asset'
+import trayIconPath from '../../build/icon.ico?asset'
 import { MAX_SAVED_ITEMS, sameSaved, sanitizeList, sanitizeNewItem, type SavedItem } from '../shared/mySettings'
 import { PANEL_SIZES, TAB_SIZE, THEME_BACKGROUNDS, sanitizeSettings, type OverlaySettings } from '../shared/overlaySettings'
 
@@ -41,6 +45,7 @@ let mainWin: BrowserWindow | null = null
 let overlayWin: BrowserWindow | null = null
 let overlayExpanded = false
 let quitting = false
+let tray: Tray | null = null
 let settings: OverlaySettings
 
 /**
@@ -291,6 +296,22 @@ function toggleShortcut(): void {
   else showOverlay(true)
 }
 
+/** The icon in the notification area, with a menu to open or quit the app. */
+function createTray(): void {
+  const image = nativeImage.createFromPath(trayIconPath)
+  tray = new Tray(image.isEmpty() ? nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 }) : image)
+  tray.setToolTip('Proset')
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Open Proset', click: () => showApp() },
+      { label: 'Open overlay', click: () => showOverlay(true) },
+      { type: 'separator' },
+      { label: 'Quit Proset', click: () => app.quit() }
+    ])
+  )
+  tray.on('click', () => showApp())
+}
+
 /** Dev aid: CS2_OVERLAY_SCREENSHOT=path.png saves a screenshot of the visible window and quits. */
 function setUpScreenshot(): void {
   const shot = process.env.CS2_OVERLAY_SCREENSHOT
@@ -395,6 +416,7 @@ app.whenReady().then(async () => {
     mainWin.once('ready-to-show', () => showApp())
   }
   setUpScreenshot()
+  createTray()
 
   globalShortcut.register(TOGGLE_SHORTCUT, toggleShortcut)
   // Keep the tab on screen when displays or the taskbar change.
@@ -405,6 +427,8 @@ app.on('before-quit', () => (quitting = true))
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll()
+  tray?.destroy()
+  tray = null
   if (backend && !backend.killed) backend.kill()
 })
 
