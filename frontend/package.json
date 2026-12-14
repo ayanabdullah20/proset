@@ -1,7 +1,7 @@
 {
   "name": "proset",
   "productName": "Proset",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Proset: pro players' CS2 crosshairs and settings, on your desktop and in an overlay",
   "author": "Proset",
@@ -12,7 +12,7 @@
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit",
     "icons": "electron scripts/make-icons.mjs",
-    "dist": "node -e \"require('fs').existsSync('.env.production')||(console.error('Create .env.production with your server address first (see .env.example)'),process.exit(1))\" && electron-vite build && electron-builder --win nsis"
+    "dist": "node -e \"require('fs').existsSync('.env.production')||(console.error('Create .env.production with your server address first (see .env.example)'),process.exit(1))\" && electron-vite build && electron-builder --win nsis --publish never"
   },
   "build": {
     "appId": "com.proset.app",
@@ -37,7 +37,15 @@
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "artifactName": "Proset-Setup-${version}.${ext}"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ayanabdullah20",
+        "repo": "proset",
+        "releaseType": "release"
+      }
+    ]
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -56,6 +64,7 @@
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",
     "@fontsource/chakra-petch": "^5.3.1",
+    "electron-updater": "^6.8.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0"

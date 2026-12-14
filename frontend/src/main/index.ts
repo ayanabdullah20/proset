@@ -10,7 +10,8 @@
  * settings, which live in %APPDATA%\Proset\overlay-settings.json).
  * While it runs, Proset has an icon in the notification area (the hidden
  * icons by the clock): click it to open the app, or right-click it to open
- * the overlay or quit.
+ * the overlay, check for updates or quit. Updates come from the GitHub
+ * releases and are only installed when the user agrees (see updater.ts).
  *
  * The backend runs separately, on a server. Its address is MAIN_VITE_API_URL,
  * baked in at build time from frontend\.env.production (see .env.example);
@@ -29,6 +30,7 @@ import { join, resolve } from 'node:path'
 import iconPath from '../../build/icon.png?asset'
 import trayIconPath from '../../build/icon.ico?asset'
 import { MAX_SAVED_ITEMS, sameSaved, sanitizeList, sanitizeNewItem, type SavedItem } from '../shared/mySettings'
+import { checkForUpdatesNow, onAppShown, setUpUpdates } from './updater'
 import { PANEL_SIZES, TAB_SIZE, THEME_BACKGROUNDS, sanitizeSettings, type OverlaySettings } from '../shared/overlaySettings'
 
 const API_BASE = (
@@ -287,6 +289,7 @@ function showApp(): void {
   mainWin.show()
   mainWin.focus()
   broadcast()
+  onAppShown()
 }
 
 /** Ctrl+Shift+O: open or close the overlay panel (switching from the full app if needed). */
@@ -305,11 +308,13 @@ function createTray(): void {
     Menu.buildFromTemplate([
       { label: 'Open Proset', click: () => showApp() },
       { label: 'Open overlay', click: () => showOverlay(true) },
+      { label: 'Check for updates', click: () => checkForUpdatesNow() },
       { type: 'separator' },
       { label: 'Quit Proset', click: () => app.quit() }
     ])
   )
   tray.on('click', () => showApp())
+  tray.on('balloon-click', () => showApp())
 }
 
 /** Dev aid: CS2_OVERLAY_SCREENSHOT=path.png saves a screenshot of the visible window and quits. */
@@ -417,6 +422,11 @@ app.whenReady().then(async () => {
   }
   setUpScreenshot()
   createTray()
+  setUpUpdates({
+    visibleWindow: () => (mainWin && mainWin.isVisible() && !mainWin.isMinimized() ? mainWin : null),
+    notify: (title, content) => tray?.displayBalloon({ title, content, iconType: 'info' }),
+    beforeInstall: () => (quitting = true)
+  })
 
   globalShortcut.register(TOGGLE_SHORTCUT, toggleShortcut)
   // Keep the tab on screen when displays or the taskbar change.

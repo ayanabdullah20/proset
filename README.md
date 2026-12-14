@@ -31,6 +31,7 @@ Proset runs on Windows 10 and 11. The player data comes from a server, so it nee
 - **My settings.** **Save as mine** keeps any player's settings in your own list. It's stored on your PC only, works without the server, and you can also paste your own crosshair code into it.
 - **Overlay.** A small tab on the edge of the screen. Open it with a click or **Ctrl+Shift+O** to look up and copy settings while CS2 is running. It works with CS2 in windowed or borderless mode, not exclusive fullscreen.
 - **Dark and light themes,** or follow Windows.
+- **Tray icon and updates.** Proset has an icon among the hidden icons by the clock: click it to open the app, or right-click it to open the overlay, check for updates or quit. New versions are offered in the app; nothing is installed without asking.
 
 | | |
 | --- | --- |
@@ -75,7 +76,9 @@ npm run dev
 1. **Server:** the backend runs on Render's free plan (see [Deploying](backend/README.md#deploying)). Pushing a change under `backend/` deploys it again.
 2. **Server address:** copy `frontend\.env.example` to `frontend\.env.production` and set `MAIN_VITE_API_URL` to the server's address.
 3. **Installer:** raise `version` in `frontend\package.json`, then run `npm run dist` in `frontend`. The result is `frontend\release\Proset-Setup-<version>.exe`.
-4. **GitHub:** create a release for that version and attach the `.exe`. The installer is too large to commit (GitHub's limit is 100 MB per file), so it lives on the Releases page.
+4. **GitHub:** create a release for that version, tagged `v<version>` (for example `v0.2.0`), and attach three files from `frontend\release`: `Proset-Setup-<version>.exe`, `Proset-Setup-<version>.exe.blockmap` and `latest.yml`. The installer is too large to commit (GitHub's limit is 100 MB per file), so it lives on the Releases page. Publish it as a normal release, not a draft or pre-release.
+
+Installed copies (0.2.0 and later) check the latest GitHub release a little after they start and every 6 hours, using `latest.yml`. When it has a newer version, the app asks whether to update; if the user agrees it downloads the update and offers to restart now or install it when Proset quits. If only the overlay is on screen, as during a game, a tray notification appears instead and the question waits until Proset is opened. **Check for updates** in the tray icon's menu checks at once.
 
 To try a build against a different server without rebuilding, start the app with `$env:CS2_OVERLAY_API_URL = "https://..."` set. The `CS2_OVERLAY_*` names are from the app's earlier name and still work.
 
