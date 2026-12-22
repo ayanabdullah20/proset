@@ -21,7 +21,7 @@ To run it on its own:
 .\venv\Scripts\python -m uvicorn main:app --reload
 ```
 
-- API docs: http://127.0.0.1:8000/docs
+- API docs: http://127.0.0.1:8000/docs (off until you set a password: `$env:DOCS_PASSWORD = "<password>"` before starting; the username is `admin`)
 - A fetch runs once on startup and then every 24 hours (in a background thread).
 - `app.db` and its tables are created automatically on startup (SQLite WAL mode).
 
@@ -36,7 +36,7 @@ To run it on its own:
 3. When it shows **Live**, copy its address (e.g. `https://proset-api.onrender.com`) and open `<address>/health` in a browser to check it.
 4. Put the address in `frontend\.env.production` and build the installer (see the main README).
 
-Each push to GitHub that changes `backend/` deploys again by itself. The admin token for `POST /refresh` is under the service's **Environment** tab.
+Each push to GitHub that changes `backend/` deploys again by itself. The admin token for `POST /refresh` and the password for `/docs` (`DOCS_PASSWORD`, username `admin`) are under the service's **Environment** tab.
 
 On the free plan:
 
@@ -52,7 +52,8 @@ The server needs Docker (or Python 3.13). With Docker, from this folder:
 ```bash
 docker build -t proset-backend .
 docker run -d --restart unless-stopped -p 127.0.0.1:8000:8000 \
-  -v cs2data:/data -e ADMIN_TOKEN=<a long random string> proset-backend
+  -v cs2data:/data -e ADMIN_TOKEN=<a long random string> \
+  -e DOCS_PASSWORD=<another long random string> proset-backend
 ```
 
 - **HTTPS:** put a reverse proxy in front of port 8000 (Caddy, nginx, or your host's built-in one) so the app connects over `https://`.
@@ -75,6 +76,8 @@ Set them in PowerShell before starting Uvicorn, for example:
 | `USER_AGENT` | `CS2OverlayCrosshairBot/1.0 ...` | Custom User-Agent header |
 | `CS2_OVERLAY_DATA_DIR` | *(this folder)* | Where `app.db` is kept (`/data` in the Docker image) |
 | `ADMIN_TOKEN` | *(empty: `/refresh` is off)* | Lets you start a fetch by hand: `POST /refresh` with `Authorization: Bearer <token>` |
+| `DOCS_PASSWORD` | *(empty: the docs are off)* | Password for the API docs: `/docs`, `/redoc` and `/openapi.json`. Plain ASCII characters only |
+| `DOCS_USERNAME` | `admin` | Username for the API docs |
 | `CORS_ORIGINS` | *(empty: any `localhost` / `127.0.0.1` port)* | Comma-separated browser origins allowed to call the API, e.g. `http://localhost:5173`. An Electron page loaded from `file://` sends `null`. |
 
 ### Who can call the API
@@ -82,6 +85,7 @@ Set them in PowerShell before starting Uvicorn, for example:
 - **Browser pages:** requests from a page whose origin isn't allowed (see `CORS_ORIGINS`) are refused with `403`. The desktop app sends its requests from Electron's main process, which sends no `Origin`, so it's unaffected, and so are tools like `curl`.
 - **Read-only for users:** every endpoint except `/refresh` only reads pro data. Nothing users send is stored.
 - **Manual fetch:** `POST /refresh` needs the admin token. It's off when `ADMIN_TOKEN` isn't set.
+- **API docs:** `/docs`, `/redoc` and `/openapi.json` ask for a username and password. They're off when `DOCS_PASSWORD` isn't set.
 
 ## Endpoints
 

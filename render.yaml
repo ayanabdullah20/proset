@@ -20,3 +20,7 @@ services:
       # random value; see it under the service's Environment tab.
       - key: ADMIN_TOKEN
         generateValue: true
+      # Password for the API docs at /docs (username: admin). Also random, and
+      # shown in the same place.
+      - key: DOCS_PASSWORD
+        generateValue: true

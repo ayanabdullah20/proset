@@ -23,7 +23,9 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel
 
 from crosshair_code import CODE_RE, encode_settings
@@ -54,6 +56,11 @@ LOCAL_ORIGIN_RE = r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$"
 # (the automatic fetch every FETCH_INTERVAL_HOURS still runs).
 ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")
 
+# The API docs (/docs, /redoc, /openapi.json) ask for this username and
+# password (plain ASCII characters only). No DOCS_PASSWORD = the docs are off.
+DOCS_USERNAME = os.getenv("DOCS_USERNAME") or "admin"
+DOCS_PASSWORD = os.getenv("DOCS_PASSWORD", "")
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("crosshairs")
 
@@ -72,6 +79,25 @@ def require_admin(authorization: str | None = Header(None)) -> None:
         raise HTTPException(status_code=403, detail="Refresh is disabled (ADMIN_TOKEN not set)")
     if not secrets.compare_digest(authorization or "", f"Bearer {ADMIN_TOKEN}"):
         raise HTTPException(status_code=401, detail="Invalid admin token")
+
+
+_docs_login = HTTPBasic(realm="Proset API docs", auto_error=False)
+
+
+def require_docs_login(credentials: HTTPBasicCredentials | None = Depends(_docs_login)) -> None:
+    if not DOCS_PASSWORD:
+        raise HTTPException(status_code=403, detail="API docs are disabled (DOCS_PASSWORD not set)")
+    # Compared as bytes: compare_digest refuses non-ASCII strings.
+    if credentials is not None:
+        user_ok = secrets.compare_digest(credentials.username.encode(), DOCS_USERNAME.encode())
+        password_ok = secrets.compare_digest(credentials.password.encode(), DOCS_PASSWORD.encode())
+        if user_ok and password_ok:
+            return
+    raise HTTPException(
+        status_code=401,
+        detail="Wrong or missing docs login",
+        headers={"WWW-Authenticate": 'Basic realm="Proset API docs"'},
+    )
 
 
 # ---------- Setting kinds (video / FOV / mouse) ----------
@@ -366,7 +392,15 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="CS2 Pro Crosshairs", lifespan=lifespan)
+# FastAPI's own docs pages are public, so they're turned off here and served
+# behind a password below.
+app = FastAPI(
+    title="CS2 Pro Crosshairs",
+    lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 
 
 def _origin_allowed(origin: str) -> bool:
@@ -402,6 +436,21 @@ app.include_router(crosshairs_router)
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request, exc):
     return JSONResponse(status_code=400, content={"detail": jsonable_encoder(exc.errors())})
+
+
+@app.get("/openapi.json", include_in_schema=False, dependencies=[Depends(require_docs_login)])
+def openapi_schema():
+    return JSONResponse(app.openapi())
+
+
+@app.get("/docs", include_in_schema=False, dependencies=[Depends(require_docs_login)])
+def swagger_docs():
+    return get_swagger_ui_html(openapi_url="/openapi.json", title=f"{app.title} - docs")
+
+
+@app.get("/redoc", include_in_schema=False, dependencies=[Depends(require_docs_login)])
+def redoc_docs():
+    return get_redoc_html(openapi_url="/openapi.json", title=f"{app.title} - docs")
 
 
 @app.get("/health", tags=["health"])
