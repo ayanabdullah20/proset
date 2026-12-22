@@ -1,0 +1,33 @@
+name: Build backend
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/deploy.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/ayanabdullah20/proset-backend
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build image
+        run: docker build --label org.opencontainers.image.source=https://github.com/${{ github.repository }} -t $IMAGE:latest backend
+
+      - name: Test that it starts
+        run: |
+          docker run -d -p 8000:8000 -e MAX_PLAYERS=0 $IMAGE:latest
+          curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8000/health
+
+      - name: Publish image
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker push $IMAGE:latest
