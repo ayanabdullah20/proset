@@ -78,13 +78,17 @@ export function App() {
 
   // The server may be slow to answer when the window opens (a free Render
   // server takes about a minute to wake up), so keep saying "connecting" for
-  // about 90 s of failed checks before calling it offline. Polling continues either way.
+  // about 90 s of failed checks before calling it offline. Polling continues either way:
+  // every 2 s until connected, then every 30 s.
   useEffect(() => {
     let cancelled = false
     let failures = 0
+    let timer: number | undefined
     const check = async () => {
+      let delay = 2000
       try {
         await api.health()
+        delay = 30000
         if (!cancelled) {
           failures = 0
           setBackend('online')
@@ -93,12 +97,12 @@ export function App() {
         failures += 1
         if (!cancelled) setBackend((s) => (s === 'starting' && failures < 45 ? 'starting' : 'offline'))
       }
+      if (!cancelled) timer = window.setTimeout(check, delay)
     }
     check()
-    const id = window.setInterval(check, 2000)
     return () => {
       cancelled = true
-      window.clearInterval(id)
+      window.clearTimeout(timer)
     }
   }, [])
 

@@ -28,6 +28,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel
 
+import rate_limit
 from crosshair_code import CODE_RE, encode_settings
 from database import connect, init_db
 from models import FovSettingOut, MouseSettingOut, VideoSettingOut
@@ -418,6 +419,20 @@ async def reject_foreign_origins(request: Request, call_next):
     origin = request.headers.get("origin")
     if origin and not _origin_allowed(origin):
         return JSONResponse(status_code=403, content={"detail": "Origin not allowed"})
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def limit_requests(request: Request, call_next):
+    """Refuse an IP address that sends too many requests (see rate_limit.py)."""
+    host = request.client.host if request.client else "unknown"
+    wait = rate_limit.check(host, request.url.path)
+    if wait is not None:
+        return JSONResponse(
+            status_code=429,
+            content={"detail": f"Too many requests. Try again in {wait} seconds."},
+            headers={"Retry-After": str(wait)},
+        )
     return await call_next(request)
 
 

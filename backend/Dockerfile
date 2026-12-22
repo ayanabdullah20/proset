@@ -16,5 +16,8 @@ EXPOSE 8000
 
 # One worker on purpose: the scraper thread and its locks live in one process.
 # Hosts such as Render say which port to use in $PORT; elsewhere it's 8000.
-# --forwarded-allow-ips '*': the host's proxy is the only way in, so trust its X-Forwarded-* headers.
-CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips '*'"]
+# FORWARDED_ALLOW_IPS: the proxies whose X-Forwarded-* headers are believed. The
+# request limits need the user's real IP address from there. By default only a
+# proxy on this machine or a private network, so users can't fake an address.
+ENV FORWARDED_ALLOW_IPS=127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers"]

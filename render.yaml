@@ -20,6 +20,9 @@ services:
       # random value; see it under the service's Environment tab.
       - key: ADMIN_TOKEN
         generateValue: true
+      # Requests pass through several Render proxies, some with public addresses.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
       # Password for the API docs at /docs (username: admin). Also random, and
       # shown in the same place.
       - key: DOCS_PASSWORD

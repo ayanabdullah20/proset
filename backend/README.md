@@ -58,7 +58,7 @@ docker run -d --restart unless-stopped -p 127.0.0.1:8000:8000 \
 
 - **HTTPS:** put a reverse proxy in front of port 8000 (Caddy, nginx, or your host's built-in one) so the app connects over `https://`.
 - **Data:** `app.db` lives in the `/data` volume. It only holds the fetched pro data, which the next fetch rebuilds. Users' own saved settings are kept by the desktop app on each user's PC, not here.
-- **One process only:** run a single Uvicorn worker. The scraper thread and its locks live in that one process.
+- **One process only:** run a single Uvicorn worker. The scraper thread, its locks and the request counts live in that one process.
 - **First start:** the database is empty until the first fetch finishes, about a minute.
 
 Without Docker: `pip install -r requirements.txt`, set `CS2_OVERLAY_DATA_DIR`, then run `uvicorn main:app --host 0.0.0.0 --port 8000 --proxy-headers` under a service manager such as systemd.
@@ -78,7 +78,21 @@ Set them in PowerShell before starting Uvicorn, for example:
 | `ADMIN_TOKEN` | *(empty: `/refresh` is off)* | Lets you start a fetch by hand: `POST /refresh` with `Authorization: Bearer <token>` |
 | `DOCS_PASSWORD` | *(empty: the docs are off)* | Password for the API docs: `/docs`, `/redoc` and `/openapi.json`. Plain ASCII characters only |
 | `DOCS_USERNAME` | `admin` | Username for the API docs |
+| `FORWARDED_ALLOW_IPS` | *(private networks in the Docker image)* | Proxies whose `X-Forwarded-For` is believed. Add the ranges of any public proxy in front, such as Cloudflare |
 | `CORS_ORIGINS` | *(empty: any `localhost` / `127.0.0.1` port)* | Comma-separated browser origins allowed to call the API, e.g. `http://localhost:5173`. An Electron page loaded from `file://` sends `null`. |
+
+### Request limits
+
+Each IP address gets this many requests per minute (set in `rate_limit.py`). Above that the answer is `429` with a `Retry-After` header.
+
+| Endpoints | Limit |
+| --- | --- |
+| `/health` | 120 |
+| `/crosshairs` and the settings endpoints, together | 60 |
+| `/docs`, `/redoc`, `/openapi.json`, together | 10 |
+| `/refresh` | 5 |
+
+The proxy in front has to pass on the user's address, or all users share one limit. Caddy does this by itself; nginx needs `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. Only allow port 8000 to be reached through the proxy (`-p 127.0.0.1:8000:8000`), otherwise people can fake their address.
 
 ### Who can call the API
 
