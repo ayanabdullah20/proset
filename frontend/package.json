@@ -1,7 +1,7 @@
 {
   "name": "proset",
   "productName": "Proset",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Proset: pro players' CS2 crosshairs and settings, on your desktop and in an overlay",
   "author": "Proset",
