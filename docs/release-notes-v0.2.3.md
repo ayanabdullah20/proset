@@ -4,7 +4,7 @@ Proset has moved to a new server address. **Please update.** The old address wil
 
 ## What's changed
 
-- The app now gets pro player data from `https://api.teamtrio.online`.
+- The app now gets pro player data from `https://proset.teamtrio.online`.
 - There are no new features or design changes in this release.
 
 Your saved settings in **My settings** are kept when you update.
