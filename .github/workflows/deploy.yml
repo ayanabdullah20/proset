@@ -31,3 +31,16 @@ jobs:
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
           docker push $IMAGE:latest
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to server
+        env:
+          KEY: ${{ secrets.DEPLOY_KEY }}
+          HOSTKEY: ${{ secrets.DEPLOY_HOST_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          printf '%s\n' "$HOSTKEY" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id -p 2222 -o ServerAliveInterval=30 ayan@103.213.111.103
